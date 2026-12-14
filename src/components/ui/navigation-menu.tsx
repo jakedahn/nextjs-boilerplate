@@ -1,40 +1,43 @@
-import { NavigationMenu as NavigationMenuPrimitive } from "@base-ui/react/navigation-menu"
-import { cva } from "class-variance-authority"
+"use client"
 
-import { cn } from "@/lib/utils"
+import * as Primitive from "@ui-sdk/react/navigation-menu"
+import { cva } from "class-variance-authority"
 import { ChevronDownIcon } from "lucide-react"
 
-function NavigationMenu({
+import type { StyledProps } from "@/components/ui/types"
+import { cn } from "@/lib/utils"
+
+function NavigationMenu<T extends string = string>({
   align = "start",
   className,
   children,
   ...props
-}: NavigationMenuPrimitive.Root.Props &
-  Pick<NavigationMenuPrimitive.Positioner.Props, "align">) {
+}: Omit<StyledProps<typeof Primitive.NavigationMenu<T>>, "children"> & {
+  children?: React.ReactNode
+  align?: Primitive.NavigationMenuViewportProps["align"]
+}) {
   return (
-    <NavigationMenuPrimitive.Root
-      data-slot="navigation-menu"
+    <Primitive.NavigationMenu<T>
       className={cn(
-        "group/navigation-menu relative flex max-w-max flex-1 items-center justify-center",
+        "relative flex max-w-max flex-1 items-center justify-center",
         className
       )}
       {...props}
     >
       {children}
       <NavigationMenuPositioner align={align} />
-    </NavigationMenuPrimitive.Root>
+    </Primitive.NavigationMenu>
   )
 }
 
 function NavigationMenuList({
   className,
   ...props
-}: React.ComponentPropsWithRef<typeof NavigationMenuPrimitive.List>) {
+}: StyledProps<typeof Primitive.NavigationMenuList>) {
   return (
-    <NavigationMenuPrimitive.List
-      data-slot="navigation-menu-list"
+    <Primitive.NavigationMenuList
       className={cn(
-        "group flex flex-1 list-none items-center justify-center gap-0",
+        "flex flex-1 list-none items-center justify-center data-vertical:flex-col",
         className
       )}
       {...props}
@@ -45,46 +48,47 @@ function NavigationMenuList({
 function NavigationMenuItem({
   className,
   ...props
-}: React.ComponentPropsWithRef<typeof NavigationMenuPrimitive.Item>) {
+}: StyledProps<typeof Primitive.NavigationMenuItem>) {
   return (
-    <NavigationMenuPrimitive.Item
-      data-slot="navigation-menu-item"
-      className={cn("relative", className)}
-      {...props}
-    />
+    <Primitive.NavigationMenuItem className={cn("relative", className)} {...props} />
   )
 }
 
 const navigationMenuTriggerStyle = cva(
-  "group/navigation-menu-trigger inline-flex h-9 w-max items-center justify-center rounded-lg px-2.5 py-1.5 text-sm font-medium transition-all outline-none hover:bg-muted focus:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 data-popup-open:bg-muted/50 data-popup-open:hover:bg-muted data-open:bg-muted/50 data-open:hover:bg-muted data-open:focus:bg-muted"
+  "group/navigation-menu-trigger inline-flex h-9 w-max items-center justify-center rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors outline-none hover:bg-muted focus:bg-muted focus-visible:ring-3 focus-visible:ring-muted-foreground disabled:pointer-events-none disabled:opacity-50 data-open:bg-muted/50 data-open:hover:bg-muted data-open:focus:bg-muted"
 )
 
 function NavigationMenuTrigger({
   className,
   children,
   ...props
-}: NavigationMenuPrimitive.Trigger.Props) {
+}: Omit<StyledProps<typeof Primitive.NavigationMenuTrigger>, "children"> & {
+  children?: React.ReactNode
+}) {
   return (
-    <NavigationMenuPrimitive.Trigger
-      data-slot="navigation-menu-trigger"
-      className={cn(navigationMenuTriggerStyle(), "group", className)}
+    <Primitive.NavigationMenuTrigger
+      className={cn(navigationMenuTriggerStyle(), className)}
       {...props}
     >
-      {children}{" "}
-      <ChevronDownIcon className="relative top-px ml-1 size-3 transition duration-300 group-data-popup-open/navigation-menu-trigger:rotate-180 group-data-open/navigation-menu-trigger:rotate-180" aria-hidden="true" />
-    </NavigationMenuPrimitive.Trigger>
+      {children}
+      <ChevronDownIcon
+        aria-hidden="true"
+        className="relative top-px ms-1 size-3 transition-transform duration-300 group-data-open/navigation-menu-trigger:rotate-180 motion-reduce:transition-none"
+      />
+    </Primitive.NavigationMenuTrigger>
   )
 }
 
 function NavigationMenuContent({
   className,
   ...props
-}: NavigationMenuPrimitive.Content.Props) {
+}: StyledProps<typeof Primitive.NavigationMenuContent>) {
   return (
-    <NavigationMenuPrimitive.Content
-      data-slot="navigation-menu-content"
+    <Primitive.NavigationMenuContent
       className={cn(
-        "data-ending-style:data-[activation-direction=left]:translate-x-[50%] data-ending-style:data-[activation-direction=right]:translate-x-[-50%] data-starting-style:data-[activation-direction=left]:translate-x-[-50%] data-starting-style:data-[activation-direction=right]:translate-x-[50%] h-full w-auto p-1 transition-[opacity,transform,translate] duration-[0.35s] ease-[cubic-bezier(0.22,1,0.36,1)] data-ending-style:opacity-0 data-starting-style:opacity-0 **:data-[slot=navigation-menu-link]:focus:ring-0 **:data-[slot=navigation-menu-link]:focus:outline-none",
+        "absolute start-0 top-0 max-h-(--panel-height) w-max max-w-(--panel-width) overflow-y-auto p-1 transition-[opacity,translate] duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none",
+        "data-starting-style:data-[motion=from-end]:translate-x-12 data-ending-style:data-[motion=to-end]:translate-x-12 data-starting-style:data-[motion=from-start]:-translate-x-12 data-ending-style:data-[motion=to-start]:-translate-x-12",
+        "rtl:data-starting-style:data-[motion=from-end]:-translate-x-12 rtl:data-ending-style:data-[motion=to-end]:-translate-x-12 rtl:data-starting-style:data-[motion=from-start]:translate-x-12 rtl:data-ending-style:data-[motion=to-start]:translate-x-12",
         className
       )}
       {...props}
@@ -94,42 +98,30 @@ function NavigationMenuContent({
 
 function NavigationMenuPositioner({
   className,
-  side = "bottom",
   sideOffset = 8,
-  align = "start",
-  alignOffset = 0,
   ...props
-}: NavigationMenuPrimitive.Positioner.Props) {
+}: StyledProps<typeof Primitive.NavigationMenuViewport>) {
   return (
-    <NavigationMenuPrimitive.Portal>
-      <NavigationMenuPrimitive.Positioner
-        side={side}
-        sideOffset={sideOffset}
-        align={align}
-        alignOffset={alignOffset}
-        className={cn(
-          "isolate z-50 h-(--positioner-height) w-(--positioner-width) max-w-(--available-width) transition-[top,left,right,bottom] duration-[0.35s] ease-[cubic-bezier(0.22,1,0.36,1)] data-instant:transition-none data-[side=bottom]:before:top-[-10px] data-[side=bottom]:before:right-0 data-[side=bottom]:before:left-0",
-          className
-        )}
-        {...props}
-      >
-        <NavigationMenuPrimitive.Popup className="data-[ending-style]:ease-[ease] relative h-(--popup-height) w-(--popup-width) origin-(--transform-origin) rounded-lg bg-popover text-popover-foreground shadow ring-1 ring-foreground/10 transition-[opacity,transform,width,height,scale,translate] duration-[0.35s] ease-[cubic-bezier(0.22,1,0.36,1)] outline-none data-ending-style:scale-90 data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-90 data-starting-style:opacity-0">
-          <NavigationMenuPrimitive.Viewport className="relative size-full overflow-hidden" />
-        </NavigationMenuPrimitive.Popup>
-      </NavigationMenuPrimitive.Positioner>
-    </NavigationMenuPrimitive.Portal>
+    <Primitive.NavigationMenuViewport
+      sideOffset={sideOffset}
+      className={cn(
+        "z-50 h-(--viewport-height) w-(--viewport-width) origin-(--transform-origin) overflow-hidden rounded-lg bg-popover text-popover-foreground shadow ring-1 ring-foreground/10 outline-none [--panel-height:var(--available-height)] [--panel-width:var(--available-width)]",
+        "transition-[opacity,width,height,scale,left,top] duration-200 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none",
+        className
+      )}
+      {...props}
+    />
   )
 }
 
 function NavigationMenuLink({
   className,
   ...props
-}: NavigationMenuPrimitive.Link.Props) {
+}: StyledProps<typeof Primitive.NavigationMenuLink>) {
   return (
-    <NavigationMenuPrimitive.Link
-      data-slot="navigation-menu-link"
+    <Primitive.NavigationMenuLink
       className={cn(
-        "flex items-center gap-2 rounded-lg p-2 text-sm transition-all outline-none hover:bg-muted focus:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-1 in-data-[slot=navigation-menu-content]:rounded-md data-active:bg-muted/50 data-active:hover:bg-muted data-active:focus:bg-muted [&_svg:not([class*='size-'])]:size-4",
+        "flex items-center gap-2 rounded-lg p-2 text-sm transition-colors outline-none hover:bg-muted focus:bg-muted focus-visible:ring-2 focus-visible:ring-muted-foreground focus-visible:ring-inset in-data-[slot=navigation-menu-content]:rounded-md aria-[current=page]:bg-muted/50 aria-[current=page]:hover:bg-muted aria-[current=page]:focus:bg-muted [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       {...props}
@@ -140,18 +132,17 @@ function NavigationMenuLink({
 function NavigationMenuIndicator({
   className,
   ...props
-}: React.ComponentPropsWithRef<typeof NavigationMenuPrimitive.Icon>) {
+}: Omit<StyledProps<typeof Primitive.NavigationMenuIndicator>, "children">) {
   return (
-    <NavigationMenuPrimitive.Icon
-      data-slot="navigation-menu-indicator"
+    <Primitive.NavigationMenuIndicator
       className={cn(
-        "top-full z-1 flex h-1.5 items-end justify-center overflow-hidden",
+        "absolute top-full left-(--active-item-left) z-1 flex h-1.5 w-(--active-item-width) items-end justify-center overflow-hidden opacity-0 data-visible:opacity-100",
         className
       )}
       {...props}
     >
-      <div className="relative top-[60%] h-2 w-2 rotate-45 rounded-tl-sm bg-border shadow-md" />
-    </NavigationMenuPrimitive.Icon>
+      <div className="relative top-[60%] size-2 rotate-45 rounded-tl-sm bg-border shadow-md" />
+    </Primitive.NavigationMenuIndicator>
   )
 }
 

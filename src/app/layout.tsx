@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Next.js Boilerplate",
   description:
-    "Next.js 16 + React 19 + Supabase + shadcn/ui (Base UI) starter",
+    "Next.js 16 + React 19 + UI SDK + Supabase starter",
 };
 
 export default function RootLayout({

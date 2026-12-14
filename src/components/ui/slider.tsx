@@ -1,51 +1,57 @@
-import * as React from "react"
-import { Slider as SliderPrimitive } from "@base-ui/react/slider"
+"use client"
 
+import {
+  Slider as SliderPrimitive,
+  SliderControl,
+  SliderIndicator,
+  SliderThumb,
+  SliderTrack,
+} from "@ui-sdk/react/slider"
+
+import type { StyledProps } from "@/components/ui/types"
 import { cn } from "@/lib/utils"
 
-function Slider({
+function Slider<Value extends number | number[] = number>({
   className,
-  defaultValue,
-  value,
-  min = 0,
-  max = 100,
+  thumbLabels,
   ...props
-}: SliderPrimitive.Root.Props) {
-  const _values = React.useMemo(() => {
-    const source = value ?? defaultValue
-    return Array.isArray(source) ? source : [source ?? min]
-  }, [value, defaultValue, min])
-
+}: Omit<StyledProps<typeof SliderPrimitive<Value>>, "children"> & {
+  thumbLabels?: readonly string[]
+}) {
   return (
-    <SliderPrimitive.Root
-      className={cn("data-horizontal:w-full data-vertical:h-full", className)}
-      data-slot="slider"
-      defaultValue={defaultValue}
-      value={value}
-      min={min}
-      max={max}
+    <SliderPrimitive
       thumbAlignment="edge"
+      className={cn("data-horizontal:w-full data-vertical:h-full", className)}
       {...props}
     >
-      <SliderPrimitive.Control className="relative flex w-full touch-none items-center select-none data-disabled:opacity-50 data-vertical:h-full data-vertical:min-h-40 data-vertical:w-auto data-vertical:flex-col">
-        <SliderPrimitive.Track
-          data-slot="slider-track"
-          className="relative grow overflow-hidden rounded-full bg-muted select-none data-horizontal:h-1 data-horizontal:w-full data-vertical:h-full data-vertical:w-1"
-        >
-          <SliderPrimitive.Indicator
-            data-slot="slider-range"
-            className="bg-primary select-none data-horizontal:h-full data-vertical:w-full"
-          />
-        </SliderPrimitive.Track>
-        {Array.from({ length: _values.length }, (_, index) => (
-          <SliderPrimitive.Thumb
-            data-slot="slider-thumb"
-            key={index}
-            className="relative block size-3 shrink-0 rounded-full border border-ring bg-white ring-ring/50 transition-[color,box-shadow] select-none after:absolute after:-inset-2 hover:ring-3 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 disabled:pointer-events-none disabled:opacity-50"
-          />
-        ))}
-      </SliderPrimitive.Control>
-    </SliderPrimitive.Root>
+      <SliderControl className="flex touch-none items-center select-none data-disabled:opacity-50 data-horizontal:h-6 data-horizontal:w-full data-vertical:h-full data-vertical:min-h-40 data-vertical:w-6 data-vertical:flex-col">
+        <SliderTrack className="relative grow rounded-full bg-muted-foreground/70 data-horizontal:h-1 data-horizontal:w-full data-vertical:h-full data-vertical:w-1">
+          {({ value }) => {
+            const count = Array.isArray(value) ? value.length : 1
+            const labels = Array.from({ length: count }, (_, index) => {
+              if (thumbLabels?.[index]) return thumbLabels[index]
+              if (count === 1) return props["aria-label"]
+              if (count === 2) return index === 0 ? "Minimum" : "Maximum"
+              return `Value ${index + 1}`
+            })
+            return (
+              <>
+                <SliderIndicator className="rounded-full bg-primary data-horizontal:h-full data-vertical:w-full" />
+                {labels.map((label, index) => (
+                  <SliderThumb
+                    key={label ?? "value"}
+                    index={index}
+                    aria-label={label}
+                    aria-labelledby={count === 1 ? props["aria-labelledby"] : undefined}
+                    className="block size-3 rounded-full border border-primary bg-background ring-muted-foreground transition-shadow after:absolute after:-inset-2 hover:ring-3 has-[:focus-visible]:ring-3 data-dragging:ring-3"
+                  />
+                ))}
+              </>
+            )
+          }}
+        </SliderTrack>
+      </SliderControl>
+    </SliderPrimitive>
   )
 }
 

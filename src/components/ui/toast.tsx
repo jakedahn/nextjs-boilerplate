@@ -1,28 +1,38 @@
 "use client"
 
-import * as React from "react"
-import { Toast as ToastPrimitive } from "@base-ui/react/toast"
+import {
+  createToaster,
+  toast,
+  Toast as ToastPrimitive,
+  ToastAction as ToastActionPrimitive,
+  ToastClose as ToastClosePrimitive,
+  ToastDescription as ToastDescriptionPrimitive,
+  ToastRegion as ToastRegionPrimitive,
+  ToastTitle as ToastTitlePrimitive,
+  type ToastType,
+} from "@ui-sdk/react/toast"
+import {
+  CircleCheckIcon,
+  InfoIcon,
+  Loader2Icon,
+  OctagonXIcon,
+  TriangleAlertIcon,
+  XIcon,
+} from "lucide-react"
 
+import { buttonVariants } from "@/components/ui/button"
+import type { StyledProps } from "@/components/ui/types"
 import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
-import { XIcon, CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
-const toast = ToastPrimitive.createToastManager()
-
-function ToastProvider({ ...props }: ToastPrimitive.Provider.Props) {
-  return <ToastPrimitive.Provider {...props} />
-}
-
-function ToastPortal({ ...props }: ToastPrimitive.Portal.Props) {
-  return <ToastPrimitive.Portal data-slot="toast-portal" {...props} />
-}
-
-function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
+function ToastRegion({
+  className,
+  ...props
+}: StyledProps<typeof ToastRegionPrimitive>) {
   return (
-    <ToastPrimitive.Viewport
-      data-slot="toast-viewport"
+    <ToastRegionPrimitive
       className={cn(
-        "pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto w-auto max-w-sm outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full",
+        "group/toasts fixed inset-auto z-50 m-4 h-(--toast-front-height) w-sm max-w-[calc(100vw-2rem)] overflow-visible bg-transparent outline-none data-expanded:h-[calc(var(--toast-stack-height)+(var(--toast-count)-1)*0.75rem)]",
+        "data-[side=bottom]:bottom-0 data-[side=top]:top-0 data-[align=end]:end-0 data-[align=start]:start-0 data-[align=center]:left-1/2 data-[align=center]:mx-0 data-[align=center]:-translate-x-1/2",
         className
       )}
       {...props}
@@ -30,26 +40,15 @@ function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
   )
 }
 
-function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
+function Toast({ className, ...props }: StyledProps<typeof ToastPrimitive>) {
   return (
-    <ToastPrimitive.Root
-      data-slot="toast"
+    <ToastPrimitive
       className={cn(
-        "group/toast pointer-events-auto absolute right-0 bottom-0 z-[calc(1000-var(--toast-index))] w-full origin-bottom rounded-2xl border bg-popover text-popover-foreground shadow-lg will-change-transform outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
-        "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]",
-        "h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)-(var(--toast-index)*var(--peek))-(var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_500ms_cubic-bezier(0.22,1,0.36,1),opacity_500ms,height_150ms]",
-        "after:absolute after:top-full after:left-0 after:h-[calc(var(--gap)+1px)] after:w-full after:content-['']",
-        "data-expanded:h-(--toast-height) data-expanded:[transform:translateX(var(--toast-swipe-movement-x))_translateY(var(--offset-y))]",
-        "data-limited:opacity-0 data-starting-style:[transform:translateY(150%)]",
-        "[&[data-ending-style]:not([data-limited]):not([data-swipe-direction])]:[transform:translateY(150%)]",
-        "data-ending-style:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))]",
-        "data-ending-style:data-[swipe-direction=left]:[transform:translateX(calc(var(--toast-swipe-movement-x)-150%))_translateY(var(--offset-y))]",
-        "data-ending-style:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))]",
-        "data-ending-style:data-[swipe-direction=up]:[transform:translateY(calc(var(--toast-swipe-movement-y)-150%))]",
-        "data-expanded:data-ending-style:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))]",
-        "data-expanded:data-ending-style:data-[swipe-direction=left]:[transform:translateX(calc(var(--toast-swipe-movement-x)-150%))_translateY(var(--offset-y))]",
-        "data-expanded:data-ending-style:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))]",
-        "data-expanded:data-ending-style:data-[swipe-direction=up]:[transform:translateY(calc(var(--toast-swipe-movement-y)-150%))]",
+        "group/toast absolute inset-x-0 z-[calc(100-var(--toast-index))] h-(--toast-height) overflow-hidden rounded-2xl border bg-popover text-popover-foreground shadow-lg outline-none select-none focus-visible:ring-2 focus-visible:ring-ring",
+        "group-data-[side=bottom]/toasts:bottom-0 group-data-[side=bottom]/toasts:origin-bottom group-data-[side=bottom]/toasts:[--direction:-1] group-data-[side=top]/toasts:top-0 group-data-[side=top]/toasts:origin-top group-data-[side=top]/toasts:[--direction:1]",
+        "[--offset:calc(var(--toast-index)*0.75rem)] data-expanded:[--offset:calc(var(--toast-offset)+var(--toast-index)*0.75rem)] [translate:var(--toast-swipe-x,0px)_calc(var(--direction)*var(--offset)+var(--toast-swipe-y,0px))]",
+        "[&:not([data-front],[data-expanded])]:h-(--toast-front-height) [&:not([data-front],[data-expanded])]:scale-[calc(1-var(--toast-index)*0.05)]",
+        "transition-[translate,scale,opacity,height] duration-300 data-swiping:transition-none data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none",
         className
       )}
       {...props}
@@ -57,12 +56,12 @@ function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
   )
 }
 
-function ToastContent({ className, ...props }: ToastPrimitive.Content.Props) {
+function ToastContent({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <ToastPrimitive.Content
+    <div
       data-slot="toast-content"
       className={cn(
-        "flex h-full items-center gap-3 overflow-hidden p-4 transition-opacity duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] data-behind:opacity-0 data-expanded:opacity-100",
+        "flex items-center gap-3 p-4 transition-opacity group-[:not([data-front],[data-expanded])]/toast:opacity-0 motion-reduce:transition-none",
         className
       )}
       {...props}
@@ -70,23 +69,21 @@ function ToastContent({ className, ...props }: ToastPrimitive.Content.Props) {
   )
 }
 
-function ToastTitle({ className, ...props }: ToastPrimitive.Title.Props) {
+function ToastTitle({
+  className,
+  ...props
+}: StyledProps<typeof ToastTitlePrimitive>) {
   return (
-    <ToastPrimitive.Title
-      data-slot="toast-title"
-      className={cn("text-sm font-medium", className)}
-      {...props}
-    />
+    <ToastTitlePrimitive className={cn("text-sm font-medium", className)} {...props} />
   )
 }
 
 function ToastDescription({
   className,
   ...props
-}: ToastPrimitive.Description.Props) {
+}: StyledProps<typeof ToastDescriptionPrimitive>) {
   return (
-    <ToastPrimitive.Description
-      data-slot="toast-description"
+    <ToastDescriptionPrimitive
       className={cn("text-sm text-muted-foreground", className)}
       {...props}
     />
@@ -95,14 +92,11 @@ function ToastDescription({
 
 function ToastAction({
   className,
-  render = <Button variant="outline" size="sm" />,
   ...props
-}: ToastPrimitive.Action.Props) {
+}: StyledProps<typeof ToastActionPrimitive>) {
   return (
-    <ToastPrimitive.Action
-      data-slot="toast-action"
-      render={render}
-      className={cn("shrink-0", className)}
+    <ToastActionPrimitive
+      className={cn(buttonVariants({ variant: "outline", size: "sm" }), className)}
       {...props}
     />
   )
@@ -111,111 +105,79 @@ function ToastAction({
 function ToastClose({
   className,
   children,
-  render = <Button variant="ghost" size="icon-sm" />,
   ...props
-}: ToastPrimitive.Close.Props) {
+}: StyledProps<typeof ToastClosePrimitive>) {
   return (
-    <ToastPrimitive.Close
-      data-slot="toast-close"
-      aria-label="Close toast"
-      render={render}
+    <ToastClosePrimitive
+      aria-label={children == null ? "Close toast" : undefined}
       className={cn(
-        "relative shrink-0 text-muted-foreground after:absolute after:-inset-2 after:content-[''] hover:text-foreground",
+        buttonVariants({ variant: "ghost", size: children == null ? "icon-sm" : "sm" }),
+        "text-muted-foreground hover:text-foreground",
         className
       )}
       {...props}
     >
-      {children ?? (
-        <XIcon aria-hidden="true" />
-      )}
-    </ToastPrimitive.Close>
+      {children ?? <XIcon aria-hidden="true" />}
+    </ToastClosePrimitive>
   )
 }
 
-function ToastIcon({ type }: { type: string | undefined }) {
-  let icon: React.ReactNode = null
+const icons = {
+  default: null,
+  success: CircleCheckIcon,
+  info: InfoIcon,
+  warning: TriangleAlertIcon,
+  error: OctagonXIcon,
+  loading: Loader2Icon,
+}
 
-  if (type === "success") {
-    icon = (
-      <CircleCheckIcon aria-hidden="true" />
-    )
-  }
-
-  if (type === "info") {
-    icon = (
-      <InfoIcon aria-hidden="true" />
-    )
-  }
-
-  if (type === "warning") {
-    icon = (
-      <TriangleAlertIcon aria-hidden="true" />
-    )
-  }
-
-  if (type === "error") {
-    icon = (
-      <OctagonXIcon className="text-destructive" aria-hidden="true" />
-    )
-  }
-
-  if (type === "loading") {
-    icon = (
-      <Loader2Icon className="animate-spin" aria-hidden="true" />
-    )
-  }
-
-  if (!icon) {
-    return null
-  }
-
+function ToastIcon({ type }: { type: ToastType }) {
+  const Icon = icons[type]
+  if (!Icon) return null
   return (
-    <span
+    <Icon
+      aria-hidden="true"
       data-slot="toast-icon"
-      className="shrink-0 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4"
-    >
-      {icon}
-    </span>
+      className={cn(
+        "size-4 shrink-0",
+        type === "error" && "text-destructive",
+        type === "loading" && "motion-safe:animate-spin"
+      )}
+    />
   )
-}
-
-function ToastList() {
-  const { toasts } = ToastPrimitive.useToastManager()
-
-  return toasts.map((toastItem) => (
-    <Toast key={toastItem.id} toast={toastItem}>
-      <ToastContent>
-        <ToastIcon type={toastItem.type} />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <ToastTitle />
-          <ToastDescription />
-        </div>
-        <ToastAction />
-        <ToastClose />
-      </ToastContent>
-    </Toast>
-  ))
 }
 
 function Toaster({
   children,
-  toastManager = toast,
   ...props
-}: ToastPrimitive.Provider.Props) {
+}: Omit<StyledProps<typeof ToastRegionPrimitive>, "children"> & {
+  children?: React.ReactNode
+}) {
   return (
-    <ToastProvider toastManager={toastManager} {...props}>
+    <>
       {children}
-      <ToastPortal>
-        <ToastViewport>
-          <ToastList />
-        </ToastViewport>
-      </ToastPortal>
-    </ToastProvider>
+      <ToastRegion {...props}>
+        {(item) => (
+          <Toast>
+            <ToastContent>
+              <ToastIcon type={item.type} />
+              <div className="flex min-w-0 flex-1 flex-col gap-1 wrap-anywhere">
+                <ToastTitle />
+                <ToastDescription />
+              </div>
+              {item.action && <ToastAction />}
+              {item.dismissible !== false && (
+                <ToastClose action={item.cancel?.onCancel}>
+                  {item.cancel?.label}
+                </ToastClose>
+              )}
+            </ToastContent>
+          </Toast>
+        )}
+      </ToastRegion>
+    </>
   )
 }
-
-const createToastManager = ToastPrimitive.createToastManager
-const useToastManager = ToastPrimitive.useToastManager
 
 export {
   Toaster,
@@ -224,11 +186,8 @@ export {
   ToastClose,
   ToastContent,
   ToastDescription,
-  ToastPortal,
-  ToastProvider,
+  ToastRegion,
   ToastTitle,
-  ToastViewport,
-  createToastManager,
+  createToaster,
   toast,
-  useToastManager,
 }

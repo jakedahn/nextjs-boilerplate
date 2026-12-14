@@ -1,8 +1,8 @@
 import * as React from "react"
-import { mergeProps } from "@base-ui/react/merge-props"
-import { useRender } from "@base-ui/react/use-render"
+import { renderElement } from "@ui-sdk/react/primitive"
 import { cva, type VariantProps } from "class-variance-authority"
 
+import type { StyledPartProps } from "@/components/ui/types"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 
@@ -164,21 +164,17 @@ function AttachmentTrigger({
   render,
   type,
   ...props
-}: useRender.ComponentProps<"button">) {
-  return useRender({
-    defaultTagName: "button",
-    props: mergeProps<"button">(
-      {
-        type: render ? type : (type ?? "button"),
-        className: cn("absolute inset-0 z-10 outline-none", className),
-      },
-      props
-    ),
-    render,
-    state: {
-      slot: "attachment-trigger",
+}: StyledPartProps<"button">) {
+  return renderElement(
+    "button",
+    {
+      "data-slot": "attachment-trigger",
+      type: render ? type : (type ?? "button"),
+      className: cn("absolute inset-0 z-10 outline-none", className),
+      ...props,
     },
-  })
+    render
+  )
 }
 
 function AttachmentGroup({ className, ...props }: React.ComponentProps<"div">) {

@@ -1,21 +1,28 @@
 "use client"
 
-import { Collapsible as CollapsiblePrimitive } from "@base-ui/react/collapsible"
+import * as Primitive from "@ui-sdk/react/collapsible"
 
-function Collapsible({ ...props }: CollapsiblePrimitive.Root.Props) {
-  return <CollapsiblePrimitive.Root data-slot="collapsible" {...props} />
+import type { StyledProps } from "@/components/ui/types"
+
+type CollapsibleProps<T extends React.ElementType> = Omit<
+  StyledProps<T>,
+  "children"
+> & { children?: React.ReactNode }
+
+function Collapsible(props: StyledProps<typeof Primitive.Collapsible>) {
+  return <Primitive.Collapsible {...props} />
 }
 
-function CollapsibleTrigger({ ...props }: CollapsiblePrimitive.Trigger.Props) {
-  return (
-    <CollapsiblePrimitive.Trigger data-slot="collapsible-trigger" {...props} />
-  )
+function CollapsibleTrigger(
+  props: CollapsibleProps<typeof Primitive.CollapsibleTrigger>
+) {
+  return <Primitive.CollapsibleTrigger {...props} />
 }
 
-function CollapsibleContent({ ...props }: CollapsiblePrimitive.Panel.Props) {
-  return (
-    <CollapsiblePrimitive.Panel data-slot="collapsible-content" {...props} />
-  )
+function CollapsibleContent(
+  props: CollapsibleProps<typeof Primitive.CollapsiblePanel>
+) {
+  return <Primitive.CollapsiblePanel {...props} />
 }
 
 export { Collapsible, CollapsibleTrigger, CollapsibleContent }

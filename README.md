@@ -1,6 +1,6 @@
 # Next.js 16 Boilerplate
 
-A modern, feature-rich boilerplate for building full-stack web applications with Next.js 16, React 19, optional Supabase, and shadcn/ui. Get started in minutes with a component library, auth pages, testing, and CI already configured.
+A Next.js 16 and React 19 starter with [UI SDK](https://ui-sdk.dev/docs/react/installation), Tailwind CSS 4, optional Supabase auth, Vitest and CI.
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-blue?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
@@ -15,10 +15,10 @@ A modern, feature-rich boilerplate for building full-stack web applications with
 - **Streaming** with loading states and Suspense
 - **React 19** features including `use()` hook
 
-### 🎨 Beautiful UI Components
-- **63 shadcn/ui components** pre-configured, built on **Base UI** (`@base-ui/react`) — not Radix. Compose triggers with the `render` prop (e.g. `<DialogTrigger render={<Button />}>`), not `asChild`
-- Includes a chat component set: `message`, `bubble`, `message-scroller`, `attachment`, `marker`
-- Includes a Base UI `toast` (an alternative to `sonner`; mount only one `Toaster`) and a multi-step `questionnaire`
+### 🎨 UI Components
+- **UI SDK** powers the home page calendar, theme menu, login form and shared controls. Reuse styled components from `@/components/ui/`.
+- The repo owns the Tailwind styles and component APIs for dialogs, menus, forms, navigation, chat and multi-step questionnaires.
+- A shared UI SDK `Toaster` is mounted in `Providers`. Charts use Recharts and syntax highlighting uses Shiki.
 - **Tailwind CSS 4**, configured directly in `src/app/globals.css` (`@theme`, `@custom-variant`) — there is no separate JS/TS config file for it
 - **Dark/light mode** theming via `next-themes`, wired up in `src/components/providers.tsx` and toggled with `src/components/theme-toggle.tsx`
 - **Motion** (`motion/react`) for animations, **tw-animate-css** for CSS-based ones
@@ -48,9 +48,10 @@ cd nextjs-boilerplate
 ```
 
 ### 2. Install dependencies
-Requires Node.js 24 (24.15 or newer; older 24.x releases work but print `EBADENGINE` warnings).
+Use the Node version in `.nvmrc` to match CI. With nvm installed, run
 ```bash
-npm install
+nvm install
+npm ci
 ```
 
 ### 3. (Optional) Set up Supabase
@@ -85,7 +86,7 @@ Open [http://localhost:3000](http://localhost:3000) to see your application!
 │   │   ├── layout.tsx           # Root layout
 │   │   └── page.tsx             # Homepage
 │   ├── components/
-│   │   ├── ui/                  # shadcn/ui components (Base UI)
+│   │   ├── ui/                  # Local UI SDK wrappers and styled HTML
 │   │   ├── providers.tsx        # QueryClient + Theme providers
 │   │   ├── theme-provider.tsx
 │   │   └── theme-toggle.tsx
@@ -115,13 +116,49 @@ Open [http://localhost:3000](http://localhost:3000) to see your application!
 ### Tailwind CSS
 The project uses Tailwind CSS 4, which is configured in CSS rather than a JS config file. Customize your design tokens in `src/app/globals.css` (`@theme`, `@custom-variant`).
 
-### shadcn/ui Components
-Add new components using the shadcn/ui CLI:
-```bash
-npx shadcn@latest add button
-npx shadcn@latest add card
+### Building with UI SDK
+
+Start with the wrappers in `src/components/ui/`. For example, this works in a Server Component and gives the input a label, a form name and an accessible validation message.
+
+```tsx
+import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+
+export function EmailField() {
+  return (
+    <Field name="email">
+      <FieldLabel>Email</FieldLabel>
+      <Input type="email" autoComplete="email" required />
+      <FieldError />
+    </Field>
+  )
+}
 ```
-Components are built on Base UI — compose triggers with the `render` prop instead of Radix's `asChild`.
+
+For a new control, find its parts in [the React reference](https://ui-sdk.dev/docs/react/components) or `node_modules/@ui-sdk/react/docs/components/`. Import them from the component entry, such as `@ui-sdk/react/menu`. Add Tailwind classes using the existing theme tokens and state attributes. Keep `@ui-sdk/core/layer.css` before Tailwind. The starter supplies its own styles and needs no UI SDK provider.
+
+Use `"use client"` for your own hooks, callbacks and render functions. See [the theme menu](src/components/theme-toggle.tsx) for actions and [the calendar](src/components/ui/calendar.tsx) for composition. The [UI SDK skill](.agents/skills/ui-sdk/SKILL.md) is installed for Codex and Claude Code.
+
+#### Migrating existing code
+
+- `Calendar` uses ISO dates such as `"2026-12-13"` with `value`, `defaultValue` and `onValueChange`. It replaces React DayPicker and its `CalendarDayButton` customization. Import `CalendarDay` from `@ui-sdk/react/calendar` for custom grids.
+- Dropdown, context and menubar menus share UI SDK parts. Use `onSelect` on an item or `onAction` on the menu. Remove menu portal wrappers. To choose a mount target, pass `container` to the content.
+- Use `<Button render={<Link href="/settings" />}>` for links. Drop the old `nativeButton` prop.
+- Edit local components directly. The registry CLI and its configuration have been removed. Upgrade `@ui-sdk/core` and `@ui-sdk/react` together using matching exact versions while they are in beta.
+
+The component import paths stay local. Some props and compositions have changed.
+
+| Component | Migration |
+| --- | --- |
+| Dialog, Sheet, Drawer and Tooltip | Put the trigger and content directly under the root. Remove portal wrappers and `TooltipProvider`. Configure delays on `Tooltip`. Replace `DirectionProvider` with `dir="rtl"` on a parent element. |
+| Select and Combobox | Use `SelectLabel` and `ComboboxLabel` to name controls. Use `SelectGroupLabel` and `ComboboxGroupLabel` inside groups. Remove `useComboboxAnchor` and `ComboboxCollection`. Render options inside the list or supply `items` on the root. |
+| Command | Place `CommandEmpty` beside `CommandList`. Set a unique `value` on each item. Handle the selected value in `Command`'s `onAction`. |
+| InputOTP and Slider | Use `onValueChange` and `onValueCommit` for codes. Pass `thumbLabels` for ranges. A named range submits one value such as `11/89`. |
+| Carousel and Resizable | Use `loop`, `page`, `onPageChange` and a carousel `controller` in place of Embla options and plugins. Numeric panel sizes are percentages. |
+| NavigationMenu | Use `current` on the active link. The wrapper includes the viewport. |
+| Notifications | Import `toast` from `@/components/ui/toast`. Call `toast.success("Saved")` or `toast({ title: "Saved" })` in a client handler. |
+| MessageScroller | Use the scroller directly with `MessageScrollerViewport`, `MessageScrollerContent` and an optional `MessageScrollerButton`. It follows new messages by default. Use `createScrollAreaController()` and the root's `controller` prop in place of the old provider and hooks. |
+| Questionnaire | Use a unique `name` for each `QuestionnaireItem` directly inside `Questionnaire`. Group named action buttons inside `QuestionnaireActions`. Use `multiple` for checkboxes and read the answers with `FormData` on submit. The old shortcut and status callbacks are no longer bundled. See the [multi-step example](src/components/ui/questionnaire.test.tsx). |
 
 ### Supabase Integration
 - **Client setup**: `src/lib/supabase/client.ts`
@@ -231,8 +268,7 @@ This project can be deployed to any platform that supports Next.js:
 
 - [Next.js Documentation](https://nextjs.org/docs)
 - [Supabase Documentation](https://supabase.com/docs)
-- [shadcn/ui Documentation](https://ui.shadcn.com)
-- [Base UI Documentation](https://base-ui.com/)
+- [UI SDK React Documentation](https://ui-sdk.dev/docs/react)
 - [Tailwind CSS Documentation](https://tailwindcss.com/docs)
 - [TanStack Query Documentation](https://tanstack.com/query/latest)
 

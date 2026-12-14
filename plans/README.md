@@ -20,11 +20,11 @@ and update your row when done.
 
 | Plan | Title | Priority | Effort | Depends on | Status |
 |------|-------|----------|--------|------------|--------|
-| 008  | Make the "Create account" button actually sign up | P1 | S | — | TODO |
+| 008  | Make the "Create account" button actually sign up | P1 | S | — | DONE (form action and dispatch tests) |
 | 009  | Auth callback redirects instead of 500 when Supabase is unconfigured | P2 | S | — | TODO |
 | 010  | Ship error.tsx and not-found.tsx boundaries | P2 | S | — | TODO |
-| 011  | CLAUDE.md truth pass (commands, key directories, shadcn CLI) | P2 | S | 010 | TODO |
-| 012  | Toolchain hygiene: audit fix, vitest.config.mts, Node version pin | P3 | S | — | TODO |
+| 011  | CLAUDE.md truth pass (commands and key directories) | P2 | S | 010 | TODO |
+| 012  | Toolchain hygiene: audit fix, vitest.config.mts, Node version pin | P3 | S | — | DONE (Node 24.24.0) |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
@@ -58,7 +58,7 @@ Ordered by leverage (impact / effort, weighted by confidence).
 
 - **Ship a minimal authenticated shell.** When Supabase is configured, `src/lib/supabase/middleware.ts:55-64` gates every non-`/auth` route behind login, yet there is no sign-out UI anywhere and `signOut` in `src/app/auth/login/actions.ts:60-65` is exported but unused. A header with the user's email and a sign-out button (Server Component reading `supabase.auth.getUser()`, form posting to `signOut`) would make the auth flow round-trip out of the box. Effort S-M. Trade-off: adds opinionated layout to a boilerplate whose home page is currently a bare Calendar demo.
 - **Make the database conventions executable.** CLAUDE.md devotes two sections to table naming, RLS policy shape and migration file format, and a `supabase` skill is installed, but `supabase/` contains only a `.gitignore`. A `supabase/config.toml` plus one example migration (a `public.profiles` table with the four per-operation RLS policies the doc prescribes) would turn prose into a copyable exemplar. Effort M. Trade-off: the example must be kept in sync with the doc or it becomes finding-4-style drift.
-- **Choose one toast system and mount it in `Providers`.** Base UI `toast.tsx` (new this refresh) and `sonner.tsx` both export `Toaster`; CLAUDE.md already says "mount one, not both". Mounting the chosen one in `src/components/providers.tsx` and deleting the other removes a decision every new project would otherwise make late. Effort S. Trade-off: sonner has richer built-ins (promise toasts, rich colors); Base UI toast keeps the dependency surface at zero.
+- **Resolved on 2026-12-13.** The app now mounts one UI SDK `Toaster` in `Providers`. Use `toast.success("Saved")` from `@/components/ui/toast`.
 
 ## Findings considered and rejected
 
