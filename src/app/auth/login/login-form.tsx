@@ -24,31 +24,26 @@ export const LoginForm = () => {
   )
 
   return (
-    <form className="flex flex-col gap-6">
+    <form action={formAction} className="flex flex-col gap-6">
       <FieldGroup>
-        <Field>
-          <FieldLabel htmlFor="email">Email</FieldLabel>
-          <Input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-          />
+        <Field name="email" invalid={state.errors?.email ? true : undefined}>
+          <FieldLabel>Email</FieldLabel>
+          <Input type="email" autoComplete="email" required />
           <FieldError>{state.errors?.email?.[0]}</FieldError>
         </Field>
-        <Field>
-          <FieldLabel htmlFor="password">Password</FieldLabel>
-          <Input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-          />
+        <Field
+          name="password"
+          invalid={state.errors?.password ? true : undefined}
+        >
+          <FieldLabel>Password</FieldLabel>
+          <Input type="password" autoComplete="current-password" required />
           <FieldError>{state.errors?.password?.[0]}</FieldError>
         </Field>
-        <FieldError>{state.errors?.form?.[0]}</FieldError>
+        {state.errors?.form && (
+          <p role="alert" className="text-sm text-destructive">
+            {state.errors.form[0]}
+          </p>
+        )}
         {state.success && (
           <p className="text-sm text-muted-foreground">{state.message}</p>
         )}
@@ -57,7 +52,6 @@ export const LoginForm = () => {
             type="submit"
             name="intent"
             value="sign-in"
-            formAction={formAction}
             disabled={isPending}
           >
             Sign in
@@ -67,7 +61,6 @@ export const LoginForm = () => {
             variant="outline"
             name="intent"
             value="sign-up"
-            formAction={formAction}
             disabled={isPending}
           >
             Create account

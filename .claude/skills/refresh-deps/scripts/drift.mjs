@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Drift snapshot for the boilerplate: every direct dependency (range, installed,
-// latest stable, bump size) plus shadcn registry coverage for the configured style.
+// latest stable, bump size).
 //
 // Uses `npm view <pkg> dist-tags.latest` rather than `npm outdated`, because
 // `npm outdated` filters by the local Node's engines and under-reports (e.g. it
@@ -9,7 +9,7 @@
 // Usage: node .claude/skills/refresh-deps/scripts/drift.mjs [--json]
 
 import { execFile } from "node:child_process"
-import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { promisify } from "node:util"
 
@@ -31,11 +31,11 @@ const compare = (a, b) => {
 
 // Caret semantics: ^1.2.3 -> <2.0.0, ^0.2.3 -> <0.3.0, ^0.0.3 -> <0.0.4
 const caretAdmits = (range, version) => {
+  if (!range.startsWith("^") && !range.startsWith("~")) return range === version
   const floor = parseVersion(range.replace(/^[\^~]/, ""))
   const candidate = parseVersion(version)
   if (!floor || !candidate || compare(candidate, floor) < 0) return false
   if (range.startsWith("~")) return candidate[0] === floor[0] && candidate[1] === floor[1]
-  if (!range.startsWith("^")) return compare(candidate, floor) === 0
   if (floor[0] > 0) return candidate[0] === floor[0]
   if (floor[1] > 0) return candidate[0] === 0 && candidate[1] === floor[1]
   return compare(candidate, floor) === 0
@@ -45,6 +45,8 @@ const bumpKind = (from, to) => {
   const a = parseVersion(from)
   const b = parseVersion(to)
   if (!a || !b) return "unknown"
+  // A new UI SDK beta can change only the suffix of an exact pin.
+  if (from.includes("-") && from !== to && compare(a, b) === 0) return "prerelease"
   if (compare(a, b) >= 0) return "none"
   if (a[0] !== b[0] || (a[0] === 0 && a[1] !== b[1])) return "major"
   if (a[1] !== b[1]) return "minor"
@@ -97,35 +99,7 @@ const packages = await mapLimit(entries, 8, async (entry) => {
   }
 })
 
-// shadcn registry coverage for the style in components.json
-let shadcn = null
-const componentsFile = path.join(root, "components.json")
-if (existsSync(componentsFile)) {
-  const { style } = readJson(componentsFile)
-  const uiDir = path.join(root, "src/components/ui")
-  const local = readdirSync(uiDir)
-    .filter((file) => file.endsWith(".tsx") && !file.includes(".test."))
-    .map((file) => file.replace(/\.tsx$/, ""))
-  try {
-    const response = await fetch(`https://ui.shadcn.com/r/styles/${style}/registry.json`)
-    const registry = await response.json()
-    const upstream = registry.items
-      .filter((item) => item.type === "registry:ui")
-      .map((item) => ({ name: item.name, dependencies: item.dependencies ?? [] }))
-    const upstreamNames = new Set(upstream.map((item) => item.name))
-    shadcn = {
-      style,
-      upstreamCount: upstream.length,
-      localCount: local.length,
-      newUpstream: upstream.filter((item) => !local.includes(item.name)),
-      localOnly: local.filter((name) => !upstreamNames.has(name)),
-    }
-  } catch (error) {
-    shadcn = { style, error: `registry fetch failed: ${error.message}` }
-  }
-}
-
-const report = { node: process.version, npm: (await run("npm", ["-v"])).stdout.trim(), packages, shadcn }
+const report = { node: process.version, npm: (await run("npm", ["-v"])).stdout.trim(), packages }
 
 if (asJson) {
   console.log(JSON.stringify(report, null, 2))
@@ -136,21 +110,13 @@ const outdated = packages.filter((p) => p.bump !== "none")
 const pad = (value, width) => String(value ?? "-").padEnd(width)
 console.log(`Node ${report.node} · npm ${report.npm}\n`)
 if (outdated.length === 0) {
-  console.log("All direct dependencies are at latest stable.")
+  console.log("All direct dependencies match npm's latest tags.")
 } else {
-  console.log(`${pad("package", 34)}${pad("section", 16)}${pad("range", 12)}${pad("installed", 11)}${pad("latest", 11)}${pad("bump", 8)}range-ok`)
+  console.log(`${pad("package", 34)}${pad("section", 16)}${pad("range", 18)}${pad("installed", 18)}${pad("latest", 18)}${pad("bump", 13)}range-ok`)
   for (const p of outdated.sort((a, b) => a.bump.localeCompare(b.bump) || a.name.localeCompare(b.name))) {
-    console.log(`${pad(p.name, 34)}${pad(p.section, 16)}${pad(p.range, 12)}${pad(p.installed, 11)}${pad(p.latest, 11)}${pad(p.bump, 8)}${p.rangeAdmitsLatest ? "yes" : "NO (edit range)"}`)
+    const status = p.rangeAdmitsLatest === null ? "unknown" : p.rangeAdmitsLatest ? "yes" : "NO (edit range)"
+    console.log(`${pad(p.name, 34)}${pad(p.section, 16)}${pad(p.range, 18)}${pad(p.installed, 18)}${pad(p.latest, 18)}${pad(p.bump, 13)}${status}`)
   }
 }
 const notInstalled = packages.filter((p) => !p.installed).map((p) => p.name)
 if (notInstalled.length) console.log(`\nNot installed locally (run npm ci for accurate "installed"): ${notInstalled.join(", ")}`)
-
-if (shadcn?.error) {
-  console.log(`\nshadcn: ${shadcn.error}`)
-} else if (shadcn) {
-  console.log(`\nshadcn (${shadcn.style}): ${shadcn.upstreamCount} registry:ui upstream, ${shadcn.localCount} local`)
-  console.log(`  new upstream: ${shadcn.newUpstream.map((i) => `${i.name}${i.dependencies.length ? ` [${i.dependencies.join(", ")}]` : ""}`).join(", ") || "none"}`)
-  console.log(`  local-only:   ${shadcn.localOnly.join(", ") || "none"}`)
-  console.log("  (changes to already-installed components need the scratch-clone diff; see known-state.md)")
-}

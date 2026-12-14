@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { act, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
@@ -32,5 +32,20 @@ describe("Button", () => {
     await user.click(screen.getByRole("button", { name: "Click me" }))
 
     expect(handleClick).not.toHaveBeenCalled()
+  })
+
+  it("blocks repeat presses until the action resolves", async () => {
+    const user = userEvent.setup()
+    const saving = Promise.withResolvers<void>()
+    const handleClick = vi.fn(() => saving.promise)
+    render(<Button onClick={handleClick}>Save</Button>)
+
+    const button = screen.getByRole("button", { name: "Save" })
+    await user.click(button)
+    expect(button).toHaveAttribute("aria-busy", "true")
+    await user.click(button)
+    expect(handleClick).toHaveBeenCalledOnce()
+    await act(async () => saving.resolve())
+    expect(button).not.toHaveAttribute("aria-busy")
   })
 })

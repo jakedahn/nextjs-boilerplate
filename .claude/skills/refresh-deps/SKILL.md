@@ -1,13 +1,13 @@
 ---
 name: refresh-deps
-description: Upgrade this Next.js boilerplate's npm dependencies and shadcn/ui components to the latest stable versions, safely and with evidence. Covers finding what has drifted, researching breaking changes, upgrading in isolated verified batches, pulling in new shadcn components without clobbering local fixes, and updating the docs. Use this whenever the user wants to update, upgrade, bump or refresh dependencies or packages, check what's outdated or drifted, pull in new shadcn components, get the boilerplate current before starting a new project, or asks things like "is anything ancient in here?" or "bring the repo up to date", even if they don't say "dependencies".
+description: Refresh npm dependencies in this Next.js boilerplate, check for outdated packages and breaking changes, verify changes in isolated batches, and keep the local UI SDK components and docs current.
 ---
 
 # Refresh dependencies
 
 Bring this boilerplate to "latest and greatest" without breaking it. **Done** means:
 - every direct dependency is at its latest stable version, or is held with hard evidence;
-- every new shadcn `registry:ui` component is added, and real upstream fixes to installed components are taken without overwriting the locally fixed files;
+- UI SDK packages stay paired and pinned during beta. Update the local wrappers and callers together.
 - lint, type-check, test and build all pass from a clean `npm ci`;
 - CLAUDE.md and README.md match what's installed;
 - `references/known-state.md` records what this refresh learned.
@@ -18,22 +18,21 @@ Read `references/known-state.md` (next to this file) first. It records what past
 - held packages and their exit conditions;
 - pins with their removal checks;
 - workarounds that must not come back;
-- the locally fixed shadcn files;
-- CLI gotchas.
+- the local UI SDK components.
 
 Skipping it means paying again for mistakes that cost hours to find.
 
-## Step 1: Snapshot (read-only, ~2 minutes)
+## Step 1: Snapshot (read-only)
 
 Run these from the repo root:
 
 ```bash
-node .claude/skills/refresh-deps/scripts/drift.mjs             # direct deps + new shadcn components (~5s)
-node .claude/skills/refresh-deps/scripts/component-drift.mjs   # upstream changes to installed components (~80s)
+node .claude/skills/refresh-deps/scripts/drift.mjs             # direct dependency versions
+node .claude/skills/refresh-deps/scripts/component-drift.mjs   # paired UI SDK pins and package entries
 ```
 
-- **`drift.mjs`** shows, for every direct dependency: range, installed version, latest stable (via `npm view`, because `npm outdated` under-reports when local Node is below a package's engine floor), bump size, and whether the caret range admits latest. It also compares the live registry for the `components.json` style with `src/components/ui`.
-- **`component-drift.mjs`** dry-runs each installed item against `shadcn@latest`, filters out the `cn` import-seam noise, and separates real upstream changes from locally fixed files. In steady state it reports 0 real changes, with the locally fixed files differing.
+- **`drift.mjs`** shows, for every direct dependency: range, installed version, latest stable (via `npm view`, because `npm outdated` under-reports when local Node is below a package's engine floor), bump size, and whether the caret range admits latest.
+- **`component-drift.mjs`** verifies that both SDK packages match their exact pin and that the installed release exports the entry points used in `src/`. Pass `--full` for the list.
 
 Then re-check the exit condition of every hold in known-state §1 and every pin in §2, using the check commands given there.
 
@@ -41,9 +40,9 @@ Then re-check the exit condition of every hold in known-state §1 and every pin 
 
 Classify what Step 1 found. A held package whose exit condition is **still unmet** counts as nothing to do, even though `drift.mjs` lists it as a major.
 
-- **Already current.** Nothing moved beyond still-blocked holds, there are no new components, and there are no real component changes. Report exactly that, including each hold's blocker and today's evidence, and stop. Don't create a branch.
-- **Small.** Only patch/minor bumps (in range, or 0.x ranges needing a hand edit), and/or a few real className-level component changes. No unblocked majors and no new components. Do it inline (Step 4a). A multi-agent workflow here is expensive ceremony.
-- **Substantial.** Any major that isn't a still-blocked hold, a hold or pin whose exit condition cleared, new shadcn components, or a shadcn CLI minor/major bump. Use the orchestrated workflow (Step 4b). Tell the user the rough cost first; see the Cost column in known-state's history table.
+- **Already current.** Nothing moved beyond still-blocked holds and the SDK check passes. Report exactly that, including each hold's blocker and today's evidence, and stop. Don't create a branch.
+- **Small.** Only patch/minor bumps (in range, or 0.x ranges needing a hand edit). No unblocked majors. Do it inline (Step 4a). A multi-agent workflow here is expensive ceremony.
+- **Substantial.** Any major that isn't a still-blocked hold, a hold or pin whose exit condition cleared, or a breaking UI SDK change. Use the orchestrated workflow (Step 4b). Tell the user the rough cost first; see the Cost column in known-state's history table.
 
 ## Step 3: Preflight and baseline (only when changing things)
 
@@ -53,11 +52,8 @@ Classify what Step 1 found. A held package whose exit condition is **still unmet
 
 ## Step 4a: Inline path (small drift)
 
-1. `npm install <pkg>@<latest> ...` (`-D` for devDependencies), keeping caret ranges and raising floors to the installed version. Edit 0.x ranges by hand.
-2. For real component changes, follow known-state §4's overwrite recipe:
-   - restore the registryDependencies the CLI rewrote;
-   - rewrite `from "cn"` back to `@/lib/utils`;
-   - never touch the locally fixed files.
+1. `npm install <pkg>@<latest> ...` (`-D` for devDependencies), keeping caret ranges and raising floors to the installed version. Use `--save-exact` for both UI SDK packages in the same command during beta.
+2. Check the installed SDK docs for changes to the parts in use. Update the wrappers, callers and tests as needed. Follow known-state §4.
 3. Run the four gates, then go to Step 5.
 
 ## Step 4b: Orchestrated workflow (substantial drift)
@@ -88,8 +84,6 @@ Optional args:
 | `typescript` | typescript (keep while the TS hold exists; re-checking it is this area's job) |
 | `test-toolchain` | vitest, vite, jsdom, @testing-library/* |
 | `runtime-libs` | everything else in `dependencies` |
-| `shadcn-registry` | shadcn CLI and new registry components |
-| `shadcn-drift` | upstream changes to installed components |
 
 The workflow runs in the background, so wait for its completion notification. If it returns `aborted`, approved batches are staged and the failed batch is unstaged. Inspect with `git diff`, then either fix it inline or resume with `resumeFromRunId`.
 
@@ -103,7 +97,7 @@ The workflow runs in the background, so wait for its completion notification. If
 The orchestrator's sign-off is strong evidence, but you own the result. Run these yourself:
 - all four gates;
 - `git diff main --stat`;
-- both drift scripts (only still-blocked holds should remain, and 0 real component changes).
+- both drift scripts (only still-blocked holds should remain, and all SDK imports should resolve).
 
 Then grep the diff for what has gone wrong before:
 - `--legacy-peer-deps`, `.npmrc`, `overrides`, `optionalDependencies`;
@@ -111,7 +105,7 @@ Then grep the diff for what has gone wrong before:
 - `from "cn"` outside `src/lib/utils.ts`;
 - `framer-motion`, `clsx`, `tailwind-merge` or `date-fns` in package.json.
 
-Finally, run `git diff main --quiet -- <file>` for each locally fixed file in known-state §4.
+Review the UI changes against known-state §4.
 
 ## Step 6: Update known-state.md
 
@@ -123,14 +117,14 @@ This step is how the skill gets smarter. Apply `finalReview.known_state_updates`
 - update "Last refresh";
 - append a history row, including cost.
 
-Keep each entry's *why*, because a future reader has to judge whether it still applies. If you touched the locally fixed table, `component-drift.mjs` reads it, so keep its format (`` | `src/...` | <commit> | ... ``).
+Keep each entry's *why*, because a future reader has to judge whether it still applies.
 
 ## Step 7: Report, commit, confirm
 
 Report to the user:
 - upgrades (from → to);
 - holds, with today's evidence;
-- shadcn components added, refreshed and kept local;
+- UI SDK changes and affected components;
 - notable code changes;
 - follow-ups.
 

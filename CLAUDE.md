@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Next.js 16 + React 19 + TypeScript + Supabase + shadcn/ui boilerplate using the App Router.
+Next.js 16 + React 19 + UI SDK boilerplate with the App Router, TypeScript and optional Supabase.
 
 ## Commands
 
@@ -15,17 +15,17 @@ npm run lint       # Run ESLint
 npm run type-check # Run TypeScript compiler (no emit)
 ```
 
-**Adding shadcn components**: `npx shadcn@latest add <component-name>`
+For new UI, follow the `ui-sdk` skill and the instructions in `AGENTS.md`. Run `npm test` for component and route tests.
 
 ## Architecture
 
-**Stack**: Next.js 16, React 19, TypeScript 6, Tailwind CSS 4, Supabase, shadcn/ui on Base UI, react-hook-form + zod
+**Stack** — Next.js 16, React 19, TypeScript 6, Tailwind CSS 4, UI SDK, Supabase, react-hook-form and Zod
 
 **Path alias**: `@/*` → `./src/*` (always use this for imports)
 
 ### Key Directories
 - `src/app/` - App Router pages (`page.tsx`, `layout.tsx`, `loading.tsx`, `error.tsx`)
-- `src/components/ui/` - shadcn/ui components (63, incl. toast (Base UI), questionnaire, and chat: message-scroller, message, bubble, attachment, marker)
+- `src/components/ui/` - Locally styled UI SDK controls, static components, and compositions including questionnaire, trace, code-block and chat
 - `src/components/providers.tsx` - App providers (QueryClient, Theme)
 - `src/lib/supabase/` - Supabase client configuration
 - `src/hooks/` - Custom React hooks
@@ -57,12 +57,12 @@ const adminSupabase = await createAdminClient()
 
 - Default to **Server Components**; add `"use client"` only for interactivity, browser APIs, or real-time
 - Prefer **Server Actions** over API routes
-- Always use shadcn/ui components from `@/components/ui/`
-- Components are built on **Base UI** (`@base-ui/react`), not Radix: compose triggers with the `render` prop (`<DialogTrigger render={<Button />}>icon</DialogTrigger>`), not `asChild`
+- Reuse styled components from `@/components/ui/`. For new controls, import parts from entries such as `@ui-sdk/react/menu` and style them with the existing Tailwind tokens.
+- Compose triggers with `render` and use UI SDK menu actions via `onSelect` or `onAction`. Place popup parts inside the SDK root. Use the HTML `dir` attribute for RTL.
 - Real-time subscriptions must be in Client Components
-- cn() is re-exported from the zero-dependency `cn` package via `@/lib/utils`; always import it from `@/lib/utils` and rewrite the `from "cn"` import that `shadcn add` writes into new files
-- Never run `shadcn add --all`, `add chart` (downgrades recharts) or `add calendar` (re-adds date-fns); alert-dialog, slider, carousel, calendar, sidebar, navigation-menu, form and use-mobile carry local fixes and must not be overwritten
-- toast.tsx (Base UI) and sonner.tsx both export a Toaster; mount one, not both
+- Import `cn` from `@/lib/utils`. Maintain the wrappers here and pin `@ui-sdk/react` and `@ui-sdk/core` to the same beta version.
+- `Providers` already renders the shared `Toaster`. Call `toast.success("Saved")` from a client event handler using `@/components/ui/toast`.
+- code-block does not highlight on its own: get one node per line from `useHighlightedCode(code, language)` (`@/hooks/use-highlighted-code`, client) or `await highlightCode(code, language)` (`@/lib/highlighter`, shiki) and render each in a `CodeBlockLine`; add languages in the `languages` map in `src/lib/highlighter.tsx`
 
 ## React 19 + Server Actions
 
@@ -142,7 +142,7 @@ import { motion, AnimatePresence, useReducedMotion } from "motion/react"
 // Basic animation
 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
 
-// Wrap shadcn components
+// Wrap local components
 const MotionCard = motion.create(Card)
 <MotionCard whileHover={{ scale: 1.02 }} />
 
@@ -199,19 +199,12 @@ Server Components: import from "motion/react-client" (`import * as motion from "
 
 ## Dependency notes
 
-- TypeScript stays on 6.x on purpose: typescript-eslint (pulled in by eslint-config-next/typescript) throws at load on TS >= 7 and TS 7.0 ships no JS compiler API. Revisit when typescript-eslint supports TS 7.1+.
-- ESLint 10 runs with eslint-config-next via `settings.react.version: "19"` in eslint.config.mjs (eslint-plugin-react's version detection crashes on ESLint 10). The 3 `ERESOLVE overriding peer dependency` warnings on install are expected; do not add --legacy-peer-deps.
-- Node >= 24.15 is required by jsdom 30 (older 24.x prints EBADENGINE warnings but works, and `npm outdated` there wrongly lists jsdom's latest as 29.x; do not downgrade). CI uses Node 24.
+- TypeScript stays on 6.x on purpose: typescript-eslint (pulled in by eslint-config-next/typescript) throws at load on TS >= 7 and TS 7.0 ships no JS compiler API. Revisit when TS 7.1 is stable and typescript-eslint supports it without TS 6 alongside (its tsgo backend, added in 8.73, is still experimental).
+- ESLint 10 runs with eslint-config-next >= 16.4 and needs no `settings.react.version` pin (16.4 shims eslint-plugin-react and eslint-plugin-import for ESLint 10; the pin was only required up to 16.3). The 3 `ERESOLVE overriding peer dependency` warnings on install are still expected (eslint-plugin-react, jsx-a11y and import declare no ESLint 10 peer); do not add --legacy-peer-deps.
+- Use `nvm install` to match the Node version in `.nvmrc` and CI. jsdom 31 needs Node 24.15+ on the 24.x line.
 - Vitest uses Vite 8's built-in TSX transform; @vitejs/plugin-react is intentionally not installed.
-- Next 16.3 manages the `nextjs-agent-rules` block at the end of this file (`agentRules`, default on); keep it committed so `next dev` does not dirty the tree.
+- Next.js manages the `nextjs-agent-rules` and `nextjs-agent-upgrade` blocks in `AGENTS.md`. Keep project guidance outside those markers and leave the `@AGENTS.md` import last here.
+- Upgrade `@ui-sdk/react` and `@ui-sdk/core` together and pin the exact versions during beta.
 - No `overrides` or platform `optionalDependencies` are needed; npm >= 11.3 records linux binaries in a macOS-generated lockfile.
 
-<!-- BEGIN:nextjs-agent-rules -->
-
-# This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->
+@AGENTS.md

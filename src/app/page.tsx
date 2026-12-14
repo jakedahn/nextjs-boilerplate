@@ -7,7 +7,11 @@ export default function Home() {
       <div className="flex w-full max-w-md items-center justify-end">
         <ThemeToggle />
       </div>
-      <Calendar mode="single" className="rounded-md border shadow" />
+      <Calendar
+        aria-label="Choose a date"
+        mode="single"
+        className="rounded-md border shadow"
+      />
     </main>
   );
 }

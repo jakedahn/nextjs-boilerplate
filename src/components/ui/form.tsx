@@ -1,8 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { mergeProps } from "@base-ui/react/merge-props"
-import { useRender } from "@base-ui/react/use-render"
+import { renderElement, type PartProps } from "@ui-sdk/react/primitive"
 import {
   Controller,
   FormProvider,
@@ -109,25 +108,22 @@ function FormLabel({
 function FormControl({
   render,
   ...props
-}: useRender.ComponentProps<"input">) {
+}: PartProps<"input">) {
   const { error, formItemId, formDescriptionId, formMessageId } = useFormField()
 
-  return useRender({
-    render,
-    props: mergeProps<"input">(
-      {
-        id: formItemId,
-        "aria-describedby": !error
-          ? `${formDescriptionId}`
-          : `${formDescriptionId} ${formMessageId}`,
-        "aria-invalid": !!error,
-      },
-      props
-    ),
-    state: {
-      slot: "form-control",
+  return renderElement(
+    "input",
+    {
+      "data-slot": "form-control",
+      id: formItemId,
+      "aria-describedby": error
+        ? `${formDescriptionId} ${formMessageId}`
+        : formDescriptionId,
+      "aria-invalid": !!error,
+      ...props,
     },
-  })
+    render
+  )
 }
 
 function FormDescription({ className, ...props }: React.ComponentProps<"p">) {

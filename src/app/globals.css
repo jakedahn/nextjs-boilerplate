@@ -1,8 +1,61 @@
+@import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant data-horizontal (&[data-orientation="horizontal"]);
+@custom-variant data-vertical (&[data-orientation="vertical"]);
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@property --fade-left {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-right {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@utility scroll-fade-x {
+  @supports (animation-timeline: scroll()) {
+    mask-image: linear-gradient(to right, transparent, black var(--fade-left), black calc(100% - var(--fade-right)), transparent);
+    animation: fade-left linear both, fade-right linear both;
+    animation-timeline: scroll(self x);
+    animation-range: 0 2rem, calc(100% - 2rem) 100%;
+  }
+}
+
+@keyframes fade-left {
+  to { --fade-left: 1.5rem; }
+}
+
+@keyframes fade-right {
+  from { --fade-right: 1.5rem; }
+}
+
+@utility shimmer {
+  @media (prefers-reduced-motion: no-preference) {
+    background-image: linear-gradient(110deg, currentColor 40%, var(--foreground) 50%, currentColor 60%);
+    background-size: 240% 100%;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shimmer 2s linear infinite;
+  }
+}
+
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
 
 @theme inline {
   --color-background: var(--background);
